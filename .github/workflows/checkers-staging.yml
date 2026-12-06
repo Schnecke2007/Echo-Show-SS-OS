@@ -1,58 +1,82 @@
-name: Strontium Checkers AArch64 staging build
-
+name: Strontium Checkers ARM64 rootfs build
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - "device/checkers/**"
-      - "scripts/build-checkers-staging.sh"
+      - "scripts/build-checkers-rootfs.sh"
       - ".github/workflows/checkers-staging.yml"
   push:
     branches:
       - "feature/checkers-arm64-port"
     paths:
       - "device/checkers/**"
-      - "scripts/build-checkers-staging.sh"
+      - "scripts/build-checkers-rootfs.sh"
       - ".github/workflows/checkers-staging.yml"
-
 permissions:
   contents: read
-
 concurrency:
-  group: checkers-staging-${{ github.ref }}
+  group: checkers-rootfs-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
-  build-staging-image:
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
+  build-strontianite-arm64:
+    name: Build original Strontianite for Linux ARM64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Install Podman
+      - uses: actions/checkout@v4
+      - name: Install Flutter Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y podman
-
-      - name: Build Fedora 45 AArch64 staging image
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev libmpv-dev libplayerctl-dev
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Fetch upstream Strontianite source
+        run: git clone --depth 1 https://github.com/strontium-linux/strontianite.git /tmp/strontianite
+      - name: Resolve original dependencies
+        working-directory: /tmp/strontianite
+        run: flutter pub get
+      - name: Compile Strontianite for ARM64 Linux
+        working-directory: /tmp/strontianite
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/dist"
-          sudo podman run --rm --privileged \
-            --security-opt label=disable \
-            -v "$GITHUB_WORKSPACE:/workspace:Z" \
+          flutter build linux --release
+          file build/linux/arm64/release/bundle/strontianite
+          readelf -h build/linux/arm64/release/bundle/strontianite | grep -E 'Class:|Machine:'
+          readelf -h build/linux/arm64/release/bundle/strontianite | grep 'Machine:' | grep -q AArch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strontianite-linux-arm64
+          path: /tmp/strontianite/build/linux/arm64/release/bundle/
+          if-no-files-found: error
+          retention-days: 7
+
+  build-rootfs:
+    name: Assemble Fedora 45 Strontium rootfs
+    needs: build-strontianite-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: strontianite-linux-arm64
+          path: dist/strontianite
+      - name: Build native ARM64 Fedora root filesystem
+        run: |
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
             fedora:45 \
-            bash -euo pipefail -c '
-              dnf install -y image-builder
-              chmod +x scripts/build-checkers-staging.sh
-              scripts/build-checkers-staging.sh
-            '
-
-      - name: Upload staging artifacts
-        uses: actions/upload-artifact@v4
+            bash scripts/build-checkers-rootfs.sh
+      - uses: actions/upload-artifact@v4
         with:
-          name: strontium-checkers-aarch64-staging
-          path: dist/*
+          name: strontium-checkers-arm64-rootfs
+          path: |
+            dist/strontium-checkers-rootfs.ext4.xz
+            dist/BUILD-INFO.txt
+            dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
