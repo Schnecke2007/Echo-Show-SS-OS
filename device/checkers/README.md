@@ -1,44 +1,28 @@
 # Strontium Linux – Echo Show 5 (1st generation)
 
-Target device: Amazon Echo Show 5, model **H23K37**, board codename **checkers**.
+Target: Amazon Echo Show 5, H23K37 / board codename `checkers`.
 
-This directory describes a device port of **Strontium Linux**, retaining the Fedora-based Strontium system design and the Strontianite shell. TECHO5 is used only as a source of hardware and boot-chain documentation; its Alpine userspace is not used.
+This downstream ARM64 port follows the official Strontium Linux Home package selection. It builds the original Strontianite Flutter application from the upstream source for Linux AArch64; the upstream x86_64 prebuilt archive is not reused.
 
-## Architecture
+## Current output
 
-The MT8163 contains four 64-bit ARM Cortex-A53 cores. The known community kernel for this Echo uses a 64-bit kernel, while the existing Android userspace is 32-bit. This project targets **AArch64 userspace** for the Fedora 45 root filesystem; this is a deliberate porting choice, not a claim that the generic image already boots on the device.
+GitHub Actions builds:
+1. Original Strontianite for Linux AArch64.
+2. Fedora 45 AArch64 rootfs using the official Strontium Home package selection.
+3. An ext4 root-filesystem component compressed as `strontium-checkers-rootfs.ext4.xz`.
 
-## What this build currently produces
+**This is a root filesystem component only, not a complete or flashable Echo Show image.** It does not contain the device bootloader, Echo boot image, device tree, kernel, recovery, vendor firmware, known-good partition table or verified installer. Do not flash it as a complete image or write it to an unknown partition.
 
-The CI workflow creates a Fedora 45 AArch64 **generic raw staging image** from the Strontium Home package selection. It is a build artifact for root-filesystem and package validation only.
+## Why the official ISO cannot be flashed directly
 
-**It is not a flashable Echo Show image. Do not write it to the Echo's eMMC or boot/recovery partitions.** It does not contain the Echo-specific boot image, device tree, partition map, vendor firmware, or a tested installation/rollback path.
+The published `strontium-home.iso` is a generic desktop/install medium. The Echo Show 5 uses an MT8163-based ARM64 kernel/boot chain and a device-specific partition layout. The ISO cannot be converted by renaming or repacking. This port rebuilds the official Home package configuration for AArch64 and compiles the original shell for AArch64, while the Echo-specific boot/kernel layer remains separate.
 
-## Required porting stages
+Official sources: [Strontium Core](https://github.com/strontium-linux/core), [Strontianite](https://github.com/strontium-linux/strontianite), [official ISO](https://sourceforge.net/projects/strontium-linux/files/v1.0.0/).
 
-1. Build and validate the Fedora 45 AArch64 userspace with the Strontium Home package set.
-2. Build Strontianite from its source for Linux AArch64. The x86_64 release archive referenced by the upstream desktop blueprint must not be reused.
-3. Integrate the checkers kernel/DTB and required firmware/modules, based on the exact supported kernel build documented by the hardware project.
-4. Implement a board-specific image assembly step matching the Echo's boot image format and partition layout.
-5. Add read-only validation, backup, recovery and rollback checks before any installer can write to device storage.
-6. Test display, touch, Wi-Fi, Bluetooth, audio, microphone mute and camera on real hardware.
+## Hardware and remaining work
 
-## Hardware references
+The first-generation `checkers` uses MediaTek MT8163, 1 GB RAM, 8 GB eMMC, an ARM64 4.9.337 kernel, ST7701S display, Goodix touch, MT7668 Wi-Fi/Bluetooth and device-specific audio/mute/camera hardware.
 
-- [TECHO5 checkers hardware notes](https://github.com/HuskerMinion/techo5-checkers)
-- [TECHO5 checkers porting notes](https://github.com/HuskerMinion/techo5-checkers/tree/main/docs)
-- [Strontium Linux Core](https://github.com/strontium-linux/core)
-- [Strontianite shell](https://github.com/strontium-linux/strontianite)
+Before an image can be called flashable, this project still needs the exact supported kernel, modules, DTB and firmware; verified boot format and boot hand-off; partition-aware packaging/installer; backup/recovery/rollback; and real-device validation of display, touch, Wi-Fi, Bluetooth, audio, microphone mute and camera.
 
-The references above are used for technical research only. This repository does not import TECHO5's Alpine root filesystem.
-
-## Local build
-
-On a Fedora 45 AArch64-capable build host with Image Builder installed, run:
-
-```bash
-chmod +x scripts/build-checkers-staging.sh
-scripts/build-checkers-staging.sh
-```
-
-The GitHub Actions workflow runs the same script for branch pushes and pull requests.
+TECHO5 is used only as a hardware reference; its Alpine userspace is not used.
