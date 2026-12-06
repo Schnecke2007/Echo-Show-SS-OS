@@ -2,6 +2,11 @@ name: Strontium Checkers AArch64 staging build
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "device/checkers/**"
+      - "scripts/build-checkers-staging.sh"
+      - ".github/workflows/checkers-staging.yml"
   push:
     branches:
       - "feature/checkers-arm64-port"
