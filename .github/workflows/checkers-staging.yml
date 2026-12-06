@@ -1,0 +1,53 @@
+name: Strontium Checkers AArch64 staging build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "feature/checkers-arm64-port"
+    paths:
+      - "device/checkers/**"
+      - "scripts/build-checkers-staging.sh"
+      - ".github/workflows/checkers-staging.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checkers-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-staging-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Build Fedora 45 AArch64 staging image
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          sudo podman run --rm --privileged \
+            --security-opt label=disable \
+            -v "$GITHUB_WORKSPACE:/workspace:Z" \
+            -w /workspace \
+            fedora:45 \
+            bash -euo pipefail -c '
+              dnf install -y image-builder
+              chmod +x scripts/build-checkers-staging.sh
+              scripts/build-checkers-staging.sh
+            '
+
+      - name: Upload staging artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: strontium-checkers-aarch64-staging
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
