@@ -4,9 +4,19 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOTFS="$ROOT_DIR/dist/rootfs"
 DIST="$ROOT_DIR/dist"
-APP="$DIST/strontianite"
+APP_ROOT="$DIST/strontianite"
 [[ "$(uname -m)" == "aarch64" ]] || { echo "ERROR: native AArch64 builder required" >&2; exit 2; }
-[[ -x "$APP/strontianite" ]] || { echo "ERROR: ARM64 Strontianite bundle missing" >&2; exit 3; }
+[[ -d "$APP_ROOT" ]] || { echo "ERROR: downloaded Strontianite artifact directory missing: $APP_ROOT" >&2; exit 3; }
+APP_BINARY="$(find "$APP_ROOT" -maxdepth 4 -type f -name strontianite -print -quit || true)"
+if [[ -z "$APP_BINARY" ]]; then
+  echo "ERROR: Strontianite executable not found in downloaded artifact. Contents:" >&2
+  find "$APP_ROOT" -maxdepth 4 -type f -printf '%p (%m)\n' >&2 || true
+  exit 3
+fi
+APP="$(dirname "$APP_BINARY")"
+chmod 0755 "$APP_BINARY"
+file "$APP_BINARY"
+readelf -h "$APP_BINARY" | grep 'Machine:' | grep -q AArch64 || { echo "ERROR: Strontianite binary is not AArch64" >&2; exit 5; }
 dnf -y install e2fsprogs xz coreutils findutils shadow-utils
 rm -rf "$ROOTFS"; mkdir -p "$ROOTFS" "$DIST"
 dnf -y --installroot="$ROOTFS" --releasever=45 --forcearch=aarch64 \
