@@ -31,3 +31,14 @@ The CI workflow creates a Fedora 45 AArch64 **generic raw staging image** from t
 - [Strontianite shell](https://github.com/strontium-linux/strontianite)
 
 The references above are used for technical research only. This repository does not import TECHO5's Alpine root filesystem.
+
+## Local build
+
+On a Fedora 45 AArch64-capable build host with Image Builder installed, run:
+
+```bash
+chmod +x scripts/build-checkers-staging.sh
+scripts/build-checkers-staging.sh
+```
+
+The GitHub Actions workflow runs the same script for branch pushes and pull requests.
