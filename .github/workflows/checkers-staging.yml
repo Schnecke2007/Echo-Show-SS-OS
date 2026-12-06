@@ -21,7 +21,7 @@ jobs:
       - name: Install Flutter Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev libmpv-dev libplayerctl-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev libmpv-dev libplayerctl-dev libflatpak-dev libappstream-dev
       - name: Clone Flutter stable source (ARM64 host SDK bootstrap)
         run: |
           git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter-sdk"
