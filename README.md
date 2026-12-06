@@ -1,3 +1,11 @@
+# Echo Show 5 port of Strontium Linux
+
+> **Port status:** Experimental AArch64 staging work for the first-generation Echo Show 5 (H23K37 / checkers). The current output is not flashable. See [device/checkers/README.md](device/checkers/README.md) for the exact scope and remaining hardware work.
+
+This repository is a downstream device-porting workspace based on Strontium Linux Core. It aims to retain the Fedora-based Strontium Linux system and the Strontianite shell. TECHO5 is consulted only for device hardware and boot-chain research; Alpine Linux is not the target operating system.
+
+---
+
 # Strontium Linux Core
 
 Get started with Strontium Linux. This repository contains the resources to build your own Strontium Linux ISO. It contains the minimal, LXQt, and home versions of Strontium Linux.
