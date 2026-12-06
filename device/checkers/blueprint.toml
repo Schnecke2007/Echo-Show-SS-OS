@@ -1,80 +1,64 @@
-name = "strontium-checkers-staging"
-description = "Strontium Linux Home userspace staging image for Amazon Echo Show 5 first generation (checkers); not a flashable device image"
-version = "0.1.0"
+name = "strontium-checkers"
+description = "Strontium Linux Home package set adapted for Echo Show 5 checkers"
+version = "1.0.1-checkers"
 distro = "fedora-45"
 
+# Package selection mirrors the official Strontium Linux Core blueprint-home.toml.
+# Strontianite is built from upstream source for Linux AArch64 by the workflow.
 [[packages]]
 name = "curl"
 version = "*"
-
 [[packages]]
 name = "tar"
 version = "*"
-
 [[packages]]
 name = "labwc"
 version = "*"
-
 [[packages]]
 name = "playerctl"
 version = "*"
-
 [[packages]]
 name = "xorg-x11-server-Xwayland"
 version = "*"
-
 [[packages]]
 name = "mpv-libs"
 version = "*"
-
 [[packages]]
 name = "xdg-desktop-portal"
 version = "*"
-
 [[packages]]
 name = "xdg-desktop-portal-gtk"
 version = "*"
-
 [[packages]]
 name = "breeze-cursor-theme"
 version = "*"
-
 [[packages]]
 name = "foot"
 version = "*"
-
 [[packages]]
 name = "epiphany"
 version = "*"
-
 [[packages]]
 name = "flatpak"
 version = "*"
-
 [[packages]]
 name = "mate-polkit"
 version = "*"
-
 [[packages]]
 name = "dejavu-sans-mono-fonts"
 version = "*"
-
 [[packages]]
 name = "papirus-icon-theme"
 version = "*"
-
 [[packages]]
 name = "glycin-loaders"
 version = "*"
-
 [[packages]]
 name = "bubblewrap"
 version = "*"
-
 [[packages]]
 name = "upower"
 version = "*"
-
 [[packages]]
 name = "wlrctl"
 version = "*"
@@ -82,21 +66,9 @@ version = "*"
 [customizations]
 hostname = "strontium-checkers"
 
-[[customizations.files]]
-path = "/etc/os-release"
-mode = "0644"
-user = "root"
-group = "root"
-data = """
-NAME="Strontium Linux"
-VERSION="1 (One) – Echo Show 5 staging"
-RELEASE_TYPE=development
-ID=strontium
-VERSION_ID=1
-PRETTY_NAME="Strontium Linux 1 (One) – Echo Show 5 staging"
-ID_LIKE=fedora
-DEFAULT_HOSTNAME="strontium-checkers"
-HOME_URL="https://strontium.ingstudios.dev"
-DOCUMENTATION_URL="https://strontium.ingstudios.dev/docs"
-SUPPORT_URL="https://github.com/Schnecke2007/Echo-Show-SS-OS"
-"""
+[[customizations.user]]
+name = "strontium"
+groups = ["wheel", "users", "video", "render", "audio", "input"]
+
+[customizations.services]
+enabled = ["NetworkManager", "strontianite-labwc.service", "add-flathub.service"]
