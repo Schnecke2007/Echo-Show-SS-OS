@@ -38,7 +38,7 @@ cat > "$ROOTFS/etc/hosts" <<'EOF'
 ::1 localhost localhost.localdomain
 EOF
 : > "$ROOTFS/etc/machine-id"
-useradd --root "$ROOTFS" --create-home --shell /bin/bash --groups wheel,users,video,render,audio,input strontium
+for group in wheel users video render audio input; do\n  grep -q "^$group:" "$ROOTFS/etc/group" || groupadd --root "$ROOTFS" "$group"\ndone\nuseradd --root "$ROOTFS" --create-home --shell /bin/bash --groups wheel,users,video,render,audio,input strontium
 passwd --root "$ROOTFS" --lock strontium
 passwd --root "$ROOTFS" --lock root
 mkdir -p "$ROOTFS/etc/xdg/labwc" "$ROOTFS/etc/systemd/system/multi-user.target.wants"
