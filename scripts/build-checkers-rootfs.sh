@@ -17,7 +17,7 @@ APP="$(dirname "$APP_BINARY")"
 chmod 0755 "$APP_BINARY"
 file "$APP_BINARY"
 readelf -h "$APP_BINARY" | grep 'Machine:' | grep -q AArch64 || { echo "ERROR: Strontianite binary is not AArch64" >&2; exit 5; }
-dnf -y install e2fsprogs xz coreutils findutils shadow-utils
+dnf -y install e2fsprogs xz coreutils findutils shadow-utils file binutils
 rm -rf "$ROOTFS"; mkdir -p "$ROOTFS" "$DIST"
 dnf -y --installroot="$ROOTFS" --releasever=45 --forcearch=aarch64 \
   --setopt=install_weak_deps=False --setopt=tsflags=nodocs install \
