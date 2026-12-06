@@ -5,6 +5,7 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOTFS="$ROOT_DIR/dist/rootfs"
 DIST="$ROOT_DIR/dist"
 APP_ROOT="$DIST/strontianite"
+dnf -y install e2fsprogs xz coreutils findutils shadow-utils file binutils
 [[ "$(uname -m)" == "aarch64" ]] || { echo "ERROR: native AArch64 builder required" >&2; exit 2; }
 [[ -d "$APP_ROOT" ]] || { echo "ERROR: downloaded Strontianite artifact directory missing: $APP_ROOT" >&2; exit 3; }
 APP_BINARY="$(find "$APP_ROOT" -maxdepth 4 -type f -name strontianite -print -quit || true)"
@@ -17,7 +18,6 @@ APP="$(dirname "$APP_BINARY")"
 chmod 0755 "$APP_BINARY"
 file "$APP_BINARY"
 readelf -h "$APP_BINARY" | grep 'Machine:' | grep -q AArch64 || { echo "ERROR: Strontianite binary is not AArch64" >&2; exit 5; }
-dnf -y install e2fsprogs xz coreutils findutils shadow-utils file binutils
 rm -rf "$ROOTFS"; mkdir -p "$ROOTFS" "$DIST"
 dnf -y --installroot="$ROOTFS" --releasever=45 --forcearch=aarch64 \
   --setopt=install_weak_deps=False --setopt=tsflags=nodocs install \
