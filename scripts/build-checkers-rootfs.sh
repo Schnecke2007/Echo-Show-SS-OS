@@ -19,7 +19,7 @@ chmod 0755 "$APP_BINARY"
 file "$APP_BINARY"
 readelf -h "$APP_BINARY" | grep 'Machine:' | grep -q AArch64 || { echo "ERROR: Strontianite binary is not AArch64" >&2; exit 5; }
 rm -rf "$ROOTFS"; mkdir -p "$ROOTFS" "$DIST"
-dnf -y --installroot="$ROOTFS" --releasever=45 --forcearch=aarch64 \
+dnf -y --installroot="$ROOTFS" --use-host-config --releasever=45 --forcearch=aarch64 \
   --setopt=install_weak_deps=False --setopt=tsflags=nodocs install \
   bash coreutils curl tar systemd systemd-udev NetworkManager sudo passwd shadow-utils util-linux dbus-broker polkit \
   labwc playerctl xorg-x11-server-Xwayland mpv-libs xdg-desktop-portal xdg-desktop-portal-gtk \
