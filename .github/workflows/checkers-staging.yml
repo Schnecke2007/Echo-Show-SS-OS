@@ -6,17 +6,10 @@ on:
       - "device/checkers/**"
       - "scripts/build-checkers-rootfs.sh"
       - ".github/workflows/checkers-staging.yml"
-  push:
-    branches:
-      - "feature/checkers-arm64-port"
-    paths:
-      - "device/checkers/**"
-      - "scripts/build-checkers-rootfs.sh"
-      - ".github/workflows/checkers-staging.yml"
 permissions:
   contents: read
 concurrency:
-  group: checkers-rootfs-${{ github.ref }}
+  group: checkers-rootfs-${{ github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: true
 jobs:
   build-strontianite-arm64:
