@@ -21,7 +21,13 @@ echo "Checking Fedora 45 AArch64 image types..."
 image-builder list --filter distro:fedora-45 --filter arch:aarch64
 
 echo "Building Strontium Linux staging image for AArch64..."
-sudo image-builder build \
+if (( EUID == 0 )); then
+  IMAGE_BUILDER=(image-builder)
+else
+  IMAGE_BUILDER=(sudo image-builder)
+fi
+
+"${IMAGE_BUILDER[@]}" build \
   --distro fedora-45 \
   --arch aarch64 \
   --blueprint "$BLUEPRINT" \
