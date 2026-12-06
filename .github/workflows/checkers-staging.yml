@@ -1,0 +1,80 @@
+name: Strontium Checkers ARM64 rootfs build
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "device/checkers/**"
+      - "scripts/build-checkers-rootfs.sh"
+      - ".github/workflows/checkers-staging.yml"
+permissions:
+  contents: read
+concurrency:
+  group: checkers-rootfs-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  build-strontianite-arm64:
+    name: Build original Strontianite for Linux ARM64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev libmpv-dev libplayerctl-dev libflatpak-dev libappstream-dev
+      - name: Clone Flutter stable source (ARM64 host SDK bootstrap)
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter-sdk"
+          echo "$RUNNER_TEMP/flutter-sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Bootstrap Flutter and ARM64 Dart/engine artifacts
+        run: |
+          git config --global --add safe.directory "$RUNNER_TEMP/flutter-sdk"
+          "$RUNNER_TEMP/flutter-sdk/bin/flutter" --version
+          "$RUNNER_TEMP/flutter-sdk/bin/flutter" precache --linux
+      - name: Fetch upstream Strontianite source
+        run: git clone --depth 1 https://github.com/strontium-linux/strontianite.git /tmp/strontianite
+      - name: Resolve original dependencies
+        working-directory: /tmp/strontianite
+        run: flutter pub get
+      - name: Compile Strontianite for ARM64 Linux
+        working-directory: /tmp/strontianite
+        run: |
+          flutter build linux --release
+          file build/linux/arm64/release/bundle/strontianite
+          readelf -h build/linux/arm64/release/bundle/strontianite | grep -E 'Class:|Machine:'
+          readelf -h build/linux/arm64/release/bundle/strontianite | grep 'Machine:' | grep -q AArch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strontianite-linux-arm64
+          path: /tmp/strontianite/build/linux/arm64/release/bundle/
+          if-no-files-found: error
+          retention-days: 7
+
+  build-rootfs:
+    name: Assemble Fedora 45 Strontium rootfs
+    needs: build-strontianite-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: strontianite-linux-arm64
+          path: dist/strontianite
+      - name: Build native ARM64 Fedora root filesystem
+        run: |
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            fedora:45 \
+            bash scripts/build-checkers-rootfs.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strontium-checkers-arm64-rootfs
+          path: |
+            dist/strontium-checkers-rootfs.ext4.xz
+            dist/BUILD-INFO.txt
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
